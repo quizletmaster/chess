@@ -1,0 +1,19 @@
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local database (PGlite) created when DATABASE_URL is not set
+server/data/
+
+# Environment
+.env
+.env.local
+
+# Stockfish engine files are copied from node_modules on install
+client/public/stockfish/
+
+# Editors / OS
+.DS_Store
+.vscode/
+.idea/
+*.log
