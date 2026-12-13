@@ -16,6 +16,7 @@ export function NavBar() {
           <span>{APP_NAME}</span>
         </Link>
         <nav className="nav-links">
+          <NavLink to="/play/online">Play</NavLink>
           <NavLink to="/play/computer">Computer</NavLink>
           <NavLink to="/puzzles">Puzzles</NavLink>
           <NavLink to="/analysis">Analysis</NavLink>
@@ -34,6 +35,10 @@ export function NavBar() {
             <>
               <Link to={profilePath(user.username)} className="nav-user">
                 {user.username}
+                <span className="nav-rating">
+                  {user.rating}
+                  {user.provisional ? '?' : ''}
+                </span>
               </Link>
               <button
                 type="button"

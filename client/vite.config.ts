@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => ({
     // In development the API runs separately; forward /api calls to it.
     proxy: {
       '/api': 'http://localhost:3001',
+      '/socket.io': { target: 'http://localhost:3001', ws: true },
     },
   },
 }));

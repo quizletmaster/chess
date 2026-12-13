@@ -11,8 +11,8 @@ import { GameTable } from './Profile';
 const OPERA_GAME_FEN = '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17';
 
 export const MODES = [
-  { to: '/play/online', glyph: '♟', title: 'Play online', text: 'Get paired with someone near your rating.', ready: false },
-  { to: '/play/friend', glyph: '♞', title: 'Challenge a friend', text: 'Send a link. The game starts when they open it.', ready: false },
+  { to: '/play/online', glyph: '♟', title: 'Play online', text: 'Get paired with someone near your rating.', ready: true },
+  { to: '/play/friend', glyph: '♞', title: 'Challenge a friend', text: IS_ARTIFACT ? 'Ask someone who has this page open, or leave an open challenge.' : 'Send a link. The game starts when they open it.', ready: true },
   { to: '/play/computer', glyph: '♜', title: 'Play the computer', text: 'Eight levels of Stockfish, from patient to merciless.', ready: true },
   { to: '/puzzles', glyph: '♝', title: 'Puzzles', text: 'Positions from real blunders. Find the move that punishes it.', ready: true },
   { to: '/analysis', glyph: '♛', title: 'Analysis board', text: 'Set up any position and let the engine weigh in.', ready: true },

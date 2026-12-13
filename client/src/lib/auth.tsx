@@ -7,6 +7,8 @@ type AuthContextValue = {
   loading: boolean;
   setUser: (user: SelfUser | null) => void;
   logout: () => Promise<void>;
+  /** Re-reads the user (e.g. after a rated game changes the rating). */
+  refresh: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -28,7 +30,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  const value = useMemo(() => ({ user, loading, setUser, logout }), [user, loading, logout]);
+  const refresh = useCallback(async () => {
+    const res = await api.me().catch(() => null);
+    if (res) setUser(res.user);
+  }, []);
+
+  const value = useMemo(() => ({ user, loading, setUser, logout, refresh }), [user, loading, logout, refresh]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

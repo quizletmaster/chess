@@ -6,12 +6,17 @@
 import { Chess } from 'chess.js';
 import type { Api, GameDetail, GameSummary, PuzzleProfile, SaveGameInput, SelfUser, Stats } from './api';
 import { checkSolution, puzzleById, ratePuzzle } from '../../../shared/puzzles.js';
-import { DEFAULT_GLICKO } from '../../../shared/glicko2.js';
+import { DEFAULT_GLICKO, isProvisional } from '../../../shared/glicko2.js';
 import { claudeUse, withTimeout, type ClaudeDb, type ClaudeUser, type CollectionRef } from './claude';
 
 type StoredGame = {
   playerColor: 'white' | 'black';
-  engineLevel: number;
+  /** Set for games against the computer. */
+  engineLevel: number | null;
+  /** Set for online games: the other player's id (names are looked up, never stored). */
+  opponentId?: string;
+  rated?: boolean;
+  ratingDiff?: number | null;
   result: GameSummary['result'];
   termination: GameSummary['termination'];
   timeControl: string;
@@ -45,11 +50,12 @@ function gamesOf(ctx: Context): CollectionRef {
   return ctx.db.collection(`data/users/${ctx.uid}/chess/games`);
 }
 
-function toSummary(id: string, g: StoredGame, name: string): GameSummary {
+function toSummary(id: string, g: StoredGame, name: string, opponentName?: string): GameSummary {
+  const opponent = g.opponentId ? { username: opponentName || 'Opponent' } : null;
   return {
     id,
-    white: g.playerColor === 'white' ? { username: name } : null,
-    black: g.playerColor === 'black' ? { username: name } : null,
+    white: g.playerColor === 'white' ? { username: name } : opponent,
+    black: g.playerColor === 'black' ? { username: name } : opponent,
     engineLevel: g.engineLevel,
     result: g.result,
     termination: g.termination,
@@ -61,6 +67,24 @@ function toSummary(id: string, g: StoredGame, name: string): GameSummary {
 
 let cache: GameSummary[] | null = null;
 
+/** Called when an online game is added to the history from elsewhere. */
+export function invalidateGamesCache() {
+  cache = null;
+}
+
+async function opponentNames(ids: string[]): Promise<Record<string, { name?: string }>> {
+  const unique = [...new Set(ids.filter(Boolean))];
+  if (!unique.length) return {};
+  const user = await claudeUse<ClaudeUser>('user');
+  return (await user?.profiles(unique).catch(() => ({}))) ?? {};
+}
+
+async function ratingDoc(ctx: Context) {
+  if (!ctx.db || !ctx.uid) return null;
+  const snap = await ctx.db.doc(`ratings/${ctx.uid}`).get().catch(() => null);
+  return snap?.exists ? (snap.data() as { rating: number; rd: number }) : null;
+}
+
 async function allGames(): Promise<GameSummary[]> {
   if (cache) return cache;
   const ctx = await context();
@@ -70,7 +94,9 @@ async function allGames(): Promise<GameSummary[]> {
     10_000,
     "Your saved games can't be reached right now.",
   );
-  const games = snap.docs.filter((d) => d.exists).map((d) => toSummary(d.id, d.data() as StoredGame, ctx.name));
+  const docs = snap.docs.filter((d) => d.exists).map((d) => ({ id: d.id, g: d.data() as StoredGame }));
+  const names = await opponentNames(docs.map((d) => d.g.opponentId ?? ''));
+  const games = docs.map(({ id, g }) => toSummary(id, g, ctx.name, g.opponentId ? names[g.opponentId]?.name : undefined));
   if (!snap.metadata.fromCache) cache = games;
   return games;
 }
@@ -111,10 +137,12 @@ export const artifactApi: Api = {
   async me() {
     const ctx = await context();
     if (!ctx.uid) return { user: null };
+    const r = await ratingDoc(ctx);
     const user: SelfUser = {
       id: ctx.uid,
       username: ctx.name,
-      rating: 1200,
+      rating: Math.round(r?.rating ?? 1500),
+      provisional: isProvisional(r?.rd ?? 350),
       createdAt: '',
       email: null,
       hasPassword: false,
@@ -132,8 +160,15 @@ export const artifactApi: Api = {
     const ctx = await context();
     if (!ctx.uid) throw new Error('Sign in to Claude to see your games.');
     const games = await allGames();
+    const r = await ratingDoc(ctx);
     return {
-      user: { id: ctx.uid, username: ctx.name, rating: 1200, createdAt: '' },
+      user: {
+        id: ctx.uid,
+        username: ctx.name,
+        rating: Math.round(r?.rating ?? 1500),
+        provisional: isProvisional(r?.rd ?? 350),
+        createdAt: '',
+      },
       stats: statsOf(games),
     };
   },
@@ -150,14 +185,15 @@ export const artifactApi: Api = {
     const g = snap.data() as StoredGame;
     const chess = new Chess();
     chess.loadPgn(g.moves);
-    const engine = `Stockfish (Level ${g.engineLevel})`;
-    chess.setHeader('Event', 'Casual game vs computer');
+    const oppName = g.opponentId ? ((await opponentNames([g.opponentId]))[g.opponentId]?.name ?? 'Opponent') : undefined;
+    const engine = oppName ?? `Stockfish (Level ${g.engineLevel})`;
+    chess.setHeader('Event', g.opponentId ? (g.rated ? 'Rated online game' : 'Casual online game') : 'Casual game vs computer');
     chess.setHeader('Date', g.endedAt.slice(0, 10).replace(/-/g, '.'));
     chess.setHeader('White', g.playerColor === 'white' ? ctx.name : engine);
     chess.setHeader('Black', g.playerColor === 'black' ? ctx.name : engine);
     chess.setHeader('Result', g.result);
     chess.setHeader('Termination', g.termination);
-    const detail: GameDetail = { ...toSummary(snap.id, g, ctx.name), pgn: chess.pgn(), finalFen: g.finalFen };
+    const detail: GameDetail = { ...toSummary(snap.id, g, ctx.name, oppName), pgn: chess.pgn(), finalFen: g.finalFen };
     return { game: detail };
   },
 

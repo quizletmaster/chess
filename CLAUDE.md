@@ -1,23 +1,24 @@
 # Notes for Claude Code
 
-An online chess platform (chess.com-style). npm workspaces monorepo: `client/` (React + Vite) and `server/` (Express + Drizzle). See README.md for features and the roadmap; steps 1–4 are done, step 5 (real-time multiplayer) is next.
+An online chess platform (chess.com-style), "Knightly". npm workspaces: `shared/` (pure logic), `server/` (Express + Socket.IO + Drizzle) and `client/` (React + Vite). Roadmap steps 1–7 are done; step 8 (social and polish) is next. See README.md.
+
+The client builds two ways: the normal site (talks to the server), and a Claude artifact (`npm run build:artifact`) that uses the artifact runtime (`window.claude.use`: db, user, room) instead of a server. `IS_ARTIFACT` in `client/src/config.ts` switches between them.
 
 ## Commands
 
-- `npm run dev`: API on :3001 + Vite on :5173 (proxies `/api`)
-- `npm test`: server API tests (Vitest + Supertest, in-memory PGlite) and client unit tests
-- `npm run typecheck`, then `npm run build`
-- After changing `server/src/db/schema.ts`, run `npm run db:generate` and commit the new file in `server/drizzle/`
-
-Run `npm test` and `npm run typecheck` before you call a change done.
+- `npm run dev`: server on :3001 (API + /socket.io) and Vite on :5173 (proxies both)
+- `npm test`: shared, server (API + live play) and client tests. Run it with `npm run typecheck` before calling a change done
+- `npm run build`, `npm run build:artifact`
+- After changing `server/src/db/schema.ts`: `npm run db:generate` and commit the new file in `server/drizzle/`
+- `npm run puzzles`: regenerate the puzzle set (slow; Stockfish self-play)
 
 ## Conventions
 
-- TypeScript everywhere, strict mode. The server uses ESM with `.js` extensions in relative imports (NodeNext).
-- **Never trust the client.** The server replays every game with chess.js before saving (`server/src/lib/games.ts`). Multiplayer must keep the server as the source of truth for moves and clocks.
-- Validate request bodies with zod via `parseBody`; throw `HttpError` for expected errors. Express 5 forwards async errors to `errorHandler`.
-- The database is Postgres. Locally and in tests it's PGlite, so only use SQL that works on both.
-- The game clock (`client/src/game/clock.ts`) and game-over rules (`client/src/game/status.ts`) are pure functions with tests. Keep them pure so they can move to the server for online games.
-- The `games` table supports two humans (`white_user_id`, `black_user_id`) or one human plus the engine (`engine_level`).
-- UI: dark theme, CSS variables in `client/src/styles.css`. No CSS framework. Branding is in `client/src/config.ts`.
-- Use only open-source/original assets. Don't copy chess.com's name, logo, piece sets or UI artwork.
+- TypeScript strict everywhere. Server ESM with `.js` extensions in relative imports; it's bundled with esbuild so it can import `../../shared/*.js`.
+- **Game logic lives in `shared/` as pure functions with tests.** The server (referee) and the artifact transport both call `shared/online.ts`. Never duplicate rules in a component.
+- **Never trust the client.** The server validates every online move, replays saved games, and checks puzzle solutions itself.
+- Online play goes through the `OnlineTransport` interface (`client/src/online/transport.ts`). Add a feature to both `server.ts` and `artifact.ts`, or it will only work in one build.
+- Artifact data rules: store user ids, never names (look names up with `user.profiles`). Private data goes under `data/users/<id>/`. Locks (`acquire`) can't be released, so keep `ttlMs` at 1000. Every capability can be `null`, so degrade gracefully.
+- Validate request bodies with zod via `parseBody`, throw `HttpError` for expected errors. The database is Postgres (PGlite locally and in tests), so only use SQL that works on both.
+- UI: CSS variables in `client/src/styles.css`, no CSS framework. Fonts are bundled. Sounds are synthesized in `client/src/lib/sound.ts`. Branding is in `client/src/config.ts`.
+- Use only open-source or original assets. Don't copy chess.com's name, logo, piece sets or artwork.

@@ -1,6 +1,9 @@
 import { Link, Route, Routes } from 'react-router';
 import { NavBar } from './components/NavBar';
 import { Analysis } from './pages/Analysis';
+import { FriendChallenge } from './pages/FriendChallenge';
+import { OnlineGame } from './pages/OnlineGame';
+import { PlayOnline } from './pages/PlayOnline';
 import { AuthPage } from './pages/AuthPage';
 import { GameReplay } from './pages/GameReplay';
 import { Home } from './pages/Home';
@@ -17,6 +20,10 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/play/computer" element={<PlayComputer />} />
+          <Route path="/play/online" element={<PlayOnline />} />
+          <Route path="/play/friend" element={<PlayOnline friendMode key="friend" />} />
+          <Route path="/play/friend/:id" element={<FriendChallenge />} />
+          <Route path="/play/live/:id" element={<OnlineGame />} />
           <Route path="/puzzles" element={<Puzzles />} />
           <Route path="/analysis" element={<Analysis />} />
           <Route path="/login" element={<AuthPage mode="login" key="login" />} />

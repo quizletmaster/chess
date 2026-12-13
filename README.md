@@ -1,41 +1,57 @@
-# Knightly — an online chess platform
+# Knightly: an online chess club
 
-Play chess against Stockfish in the browser, create an account, and keep a history of every game.
+Play people online with ratings, challenge friends, take on Stockfish, solve puzzles, and review every game with an engine.
 
-This is the first part of a chess.com-style platform: **steps 1–4** of the roadmap below are done.
+It runs two ways from the same code:
 
-![Playing against Stockfish](docs/screenshots/play.png)
+- **The full site:** a Node server with accounts, Postgres and real-time play over WebSockets.
+- **A Claude artifact:** one page that uses the viewer's Claude account instead of accounts, and the artifact's own database and live room instead of a server.
 
-## What works today
+![Home page](docs/screenshots/home.png)
 
-**Playing**
-- Full chess rules via [chess.js](https://github.com/jhlywa/chess.js): castling, en passant, promotion (with a piece picker), check, checkmate, stalemate, threefold repetition, the 50-move rule and insufficient material
-- Drag-and-drop **or** click-to-move, with dots on legal squares, last-move and check highlights, and right-click arrows
-- Play against **Stockfish 19** (WebAssembly, runs in the browser) at 8 levels, from ~400 to 2500+
-- Play as White, Black or random
-- Clocks: no clock, 1+0, 3+2, 5+0, 10+0, 15+10, 30+0, with increments, low-time warning and loss on time (a draw if the opponent can't mate)
-- Move list, stepping back through the game (buttons or arrow keys), flip board, captured pieces and material count
-- Resign (with confirmation), abort before move 2, rematch
+## Features
 
-**Accounts**
-- Sign up and log in with username/email and password (scrypt hashes, httpOnly session cookies, rate-limited)
-- Optional **Continue with Google**
-- Profile page with games, wins, losses, draws and win rate, plus a paginated game history
-- Every finished game is saved automatically; the server replays the moves to reject illegal games or fake results
-- Game replay page with PGN download/copy
-- Change your username
+**Online play (steps 5–6)**
+- Quick pairing by time control (1+0, 3+2, 5+0, 10+0, 15+10). The rating range widens the longer you wait.
+- Challenges: send a link (full site), challenge someone who's online, or leave an open challenge in the lobby.
+- A little ringtone and a ringing card when someone challenges you or a game starts.
+- The server is the referee: it validates every move, runs the clocks and flags, and handles resign, draw offers, abort, rematch and reconnects.
+- **Glicko-2 ratings** (the system Lichess uses), shown with a "?" while provisional. Rated games save each player's rating change.
+
+**Analysis and puzzles (step 7)**
+- **Game review:** Stockfish checks every position, then gives each side's accuracy, an evaluation graph, and marks inaccuracies, mistakes and blunders with the better move.
+- **Analysis board:** move pieces for both sides, with live engine lines (three lines), an evaluation bar, best-move arrows, and FEN/PGN import.
+- **Puzzles:** 160 positions taken from real blunders (mates in 1–3, winning material, hanging pieces), with a Glicko-2 puzzle rating, hints and streaks. The server checks solutions itself.
+
+**Playing the computer (steps 1–4)**
+- Stockfish 19 (WebAssembly, in the browser) at 8 levels, from ~400 to 2500+.
+- Drag or click to move, legal-move dots, promotion picker, clocks with increments, move list and replay.
+- Accounts (email + password, optional Google), profiles with stats, and saved game history.
+
+**Look and feel**
+- Walnut-and-maple board in a wooden frame, a handwritten scoresheet, tournament-clock faces, and ivory buttons in a dark club room.
+- Checkmate animation: the king topples, a shockwave ripples out and a banner drops.
+- Synthesized sounds (no audio files): wooden move knocks, game-end jingles and the challenge ringtone, with a mute button.
+
+| Online game | Game review |
+| --- | --- |
+| ![Online game with a challenge arriving](docs/screenshots/online.png) | ![Game review](docs/screenshots/review.png) |
+| **Puzzles** | **Analysis board** |
+| ![Puzzle solved with checkmate](docs/screenshots/puzzles.png) | ![Analysis board](docs/screenshots/analysis.png) |
 
 ## Tech stack
 
 | Part | Choice |
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite, React Router |
-| Board UI | [react-chessboard](https://github.com/Clariity/react-chessboard) (MIT) |
-| Chess rules | chess.js (client and server) |
-| Engine | [Stockfish.js](https://github.com/nmrugg/stockfish.js) lite, single-threaded, in a Web Worker |
-| Backend | Node.js, Express 5, TypeScript |
-| Database | PostgreSQL via Drizzle ORM. Locally it uses **PGlite** (Postgres compiled to WASM), so you don't need to install Postgres |
-| Tests | Vitest + Supertest |
+| Board | [react-chessboard](https://github.com/Clariity/react-chessboard) (MIT) |
+| Rules | [chess.js](https://github.com/jhlywa/chess.js), on the client and the server |
+| Engine | [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 lite in a Web Worker, with a pure-JS fallback |
+| Backend | Node.js, Express 5, Socket.IO, esbuild |
+| Database | PostgreSQL via Drizzle ORM. Locally it's **PGlite** (Postgres in WASM), so there's nothing to install |
+| Ratings | Glicko-2 (`shared/glicko2.ts`), tested against Glickman's worked example |
+| Fonts | Big Shoulders Display, Barlow, Caveat (SIL Open Font License, bundled) |
+| Tests | Vitest + Supertest + Socket.IO client |
 
 ## Getting started
 
@@ -48,22 +64,20 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173. The API runs on port 3001 and Vite forwards `/api` to it.
+Open http://localhost:5173. To try online play on one computer, open a second browser (or a private window) and sign up as another player.
 
-The first run creates a local database in `server/data/`. Delete that folder to start fresh.
-
-### Useful scripts
+### Scripts
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Runs the API and the web app with hot reload |
-| `npm test` | Runs server API tests and client unit tests |
-| `npm run typecheck` | Type-checks both packages |
-| `npm run build` | Builds the web app and the server |
+| `npm run dev` | API + WebSockets on :3001 and the web app on :5173, with hot reload |
+| `npm test` | Shared logic, server (API + live play) and client tests |
+| `npm run typecheck` | Type-checks every package |
+| `npm run build` | Builds the web app and bundles the server |
 | `npm start` | Runs the built server, which also serves the web app |
-| `npm run db:generate` | Creates a new SQL migration after you edit `server/src/db/schema.ts` |
-
-Migrations in `server/drizzle/` are applied automatically when the server starts.
+| `npm run build:artifact` | Builds the Claude artifact version into `client/dist-artifact/` |
+| `npm run puzzles -- --count 160` | Regenerates `shared/puzzles.json` with Stockfish (takes about 20 minutes) |
+| `npm run db:generate` | Creates a SQL migration after you change `server/src/db/schema.ts` |
 
 ## Configuration
 
@@ -71,61 +85,65 @@ Copy `.env.example` to `server/.env`. Everything is optional for local developme
 
 | Variable | Purpose |
 | --- | --- |
-| `PORT` | API port (default `3001`) |
-| `APP_URL` | Public URL of the site (default `http://localhost:5173` in development). Required in production for Google sign-in |
+| `PORT` | Server port (default `3001`) |
+| `APP_URL` | Public URL of the site. Required in production for Google sign-in |
 | `DATABASE_URL` | Postgres connection string. If empty, PGlite is used |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Turns on "Continue with Google" |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Turns on "Continue with Google" (redirect URI: `<APP_URL>/api/auth/google/callback`) |
 
-### Turning on Google sign-in
+## Deploying the full site
 
-1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials), create an **OAuth client ID** of type *Web application*.
-2. Add the authorized redirect URI `http://localhost:5173/api/auth/google/callback` (and your production URL's equivalent later).
-3. Put the client ID and secret in `server/.env` and restart `npm run dev`. The Google button appears on the login and signup pages.
-
-## Deploying
-
-The server serves the built web app, so you deploy a single Node service plus a Postgres database:
+One Node service plus Postgres:
 
 ```bash
-npm install
-npm run build
+npm install && npm run build
 NODE_ENV=production APP_URL=https://your-domain.com DATABASE_URL=postgres://... npm start
 ```
 
-Any Node host works (Render, Railway, Fly.io). Neon and Supabase have free Postgres tiers. In production, cookies are marked `Secure`, so serve the site over HTTPS.
+Any host that supports WebSockets works (Render, Railway, Fly.io). Serve it over HTTPS. Live games are kept in the server's memory, so run **one instance** for now. Running several needs a shared store such as Redis (roadmap step 9).
+
+## The Claude artifact version
+
+`npm run build:artifact` builds a single page plus the engine and font files. In the artifact:
+
+- **Accounts** are the viewer's Claude account (`user` capability).
+- **Game history and puzzle rating** live in each viewer's private folder in the artifact's database.
+- **Online games** are shared database documents, changed only under a short lock and only through the shared rules in `shared/online.ts`. Each player keeps their own rating in `ratings/<id>`.
+- **Who's online** comes from the artifact's live room (presence).
+
+To play someone, share the artifact and give them **edit or contributor access**. Viewers can watch but can't make moves. There's no central server here, so each device runs its own clock. Clocks can be a second or two apart if the devices' clocks differ.
 
 ## Project structure
 
 ```
-client/                 React app
-  src/components/       ChessBoard, MoveList, PlayerBar, NavBar, …
-  src/pages/            Home, PlayComputer, AuthPage, Profile, GameReplay
-  src/engine/           Stockfish worker wrapper and difficulty levels
-  src/game/             Clock, game-over rules, material count (pure functions + tests)
-  scripts/              Copies the Stockfish engine into public/ on install
-server/                 Express API
-  src/routes/           auth, users, games
-  src/auth/             Passwords, sessions, Google OAuth
-  src/db/               Drizzle schema and database setup
-  drizzle/              SQL migrations
-  test/                 API tests
+shared/                 Pure logic used by the server and both clients (tested)
+  online.ts             Online game rules: moves, clocks, flags, draws, abort, ratings
+  glicko2.ts            Glicko-2 ratings
+  review.ts             Game review maths (winning chances, accuracy, marks)
+  puzzles.ts/.json      Puzzle set and solution checking
+  clock.ts, status.ts, material.ts, lobby.ts
+server/src/
+  live/hub.ts           Socket.IO: pairing, challenges, live games, saving results
+  routes/               auth, users, games, puzzles
+client/src/
+  online/               Online play: one interface, a server version and an artifact version
+  engine/               Stockfish worker, live analysis, game review
+  pages/                Home, PlayOnline, OnlineGame, PlayComputer, Puzzles, Analysis, GameReplay, Profile
+  components/           ChessBoard, CheckmateFx, EvalBar, EvalGraph, MoveList (scoresheet), …
+scripts/generate-puzzles.mjs   Builds the puzzle set from Stockfish self-play
 ```
 
 ## Roadmap
 
-- [x] **1. Stack and project setup**
-- [x] **2. Chess libraries** (chess.js, react-chessboard, Stockfish WASM)
-- [x] **3. Playable board** against the computer, with clocks
-- [x] **4. Accounts**, profiles and game history
-- [ ] **5. Real-time multiplayer**: WebSockets (Socket.IO), server-validated moves and server-side clocks, reconnects, draw offers. The `games` table already has `white_user_id` / `black_user_id` for this
-- [ ] **6. Matchmaking and ratings**: Glicko-2, a pairing queue per time control, challenge links. Users already have a `rating` column
-- [ ] **7. Analysis and puzzles**: post-game Stockfish review, eval bar, the Lichess open puzzle database
-- [ ] **8. Social and polish**: chat, friends, leaderboards, board/piece themes, sounds
-- [ ] **9. Safety and launch**: Redis-backed rate limits, anti-cheat signals, reporting and moderation, monitoring
+- [x] **1–4.** Stack, chess libraries, board vs Stockfish, accounts and history
+- [x] **5. Real-time multiplayer:** server-refereed games, clocks, draw offers, rematch, reconnects
+- [x] **6. Matchmaking and ratings:** pairing queue, Glicko-2, challenges and links
+- [x] **7. Analysis and puzzles:** game review, analysis board, puzzle trainer
+- [ ] **8. Social and polish:** chat, friends, leaderboards, board and piece themes
+- [ ] **9. Safety and launch:** Redis for live games and rate limits, anti-cheat signals, reporting and moderation, monitoring
 
 ## Licensing notes
 
-- **Stockfish** is GPLv3. It is loaded as a separate engine file, and its license is copied next to it (`client/public/stockfish/COPYING.txt`). If you change and redistribute the engine, you must share those changes.
-- **react-chessboard** and its piece set are MIT-licensed.
-- The name "Knightly" and the logo are placeholders. Change `APP_NAME` in `client/src/config.ts`.
-- Don't use chess.com's name, logo, pieces or artwork.
+- **Stockfish** is GPLv3. It's loaded as a separate engine file with its license beside it (`stockfish/COPYING.txt`).
+- **react-chessboard** and its pieces are MIT. The fonts are under the SIL Open Font License.
+- The puzzles were generated for this project from Stockfish self-play.
+- "Knightly" and the logo are placeholders. Change `APP_NAME` in `client/src/config.ts`. Don't use chess.com's name, logo, pieces or artwork.

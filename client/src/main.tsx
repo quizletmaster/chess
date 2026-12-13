@@ -4,6 +4,7 @@ import { BrowserRouter, MemoryRouter } from 'react-router';
 import { App } from './App';
 import { IS_ARTIFACT } from './config';
 import { AuthProvider } from './lib/auth';
+import { OnlineProvider } from './online/OnlineProvider';
 // Fonts are bundled (SIL Open Font License), so nothing loads from a font CDN.
 import '@fontsource/barlow/latin-400';
 import '@fontsource/barlow/latin-500';
@@ -21,7 +22,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Router>
       <AuthProvider>
-        <App />
+        <OnlineProvider>
+          <App />
+        </OnlineProvider>
       </AuthProvider>
     </Router>
   </StrictMode>,

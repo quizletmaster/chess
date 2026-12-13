@@ -23,9 +23,9 @@ html = html.replace(/<link rel="stylesheet" crossorigin href="\.\/(assets\/[^"]+
 if (!script) throw new Error('Could not find the JavaScript bundle in index.html');
 
 const search =
-  'A chess site in one page: play Stockfish at eight levels from beginner to master, with clocks, ' +
-  'legal-move hints, a move list and game replays. Dark board-game look with a green board. ' +
-  'Like an online chess club.';
+  'A chess club in one page: play people online with ratings, challenge friends, take on Stockfish at eight levels, ' +
+  'solve puzzles and review games with an engine. Walnut board, handwritten scoresheet, dark club-room look. ' +
+  'Like an online chess site.';
 
 html = html
   .replace(/<title>[^<]*<\/title>/, () => `<title>Knightly chess</title>\n    <meta name="claude:search" content="${search}" />`)
