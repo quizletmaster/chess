@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { isProvisional } from '../../../shared/glicko2.js';
 import type { DB } from '../db/index.js';
 import { users, type User } from '../db/schema.js';
 
@@ -9,7 +10,9 @@ export function publicUser(user: User) {
   return {
     id: user.id,
     username: user.username,
-    rating: user.rating,
+    rating: Math.round(user.rating),
+    provisional: isProvisional(user.ratingRd),
+    puzzleRating: Math.round(user.puzzleRating),
     createdAt: user.createdAt.toISOString(),
   };
 }

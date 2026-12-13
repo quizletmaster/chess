@@ -14,8 +14,8 @@ export const MODES = [
   { to: '/play/online', glyph: '♟', title: 'Play online', text: 'Get paired with someone near your rating.', ready: false },
   { to: '/play/friend', glyph: '♞', title: 'Challenge a friend', text: 'Send a link. The game starts when they open it.', ready: false },
   { to: '/play/computer', glyph: '♜', title: 'Play the computer', text: 'Eight levels of Stockfish, from patient to merciless.', ready: true },
-  { to: '/puzzles', glyph: '♝', title: 'Puzzles', text: 'Positions from real blunders. Find the move that punishes it.', ready: false },
-  { to: '/analysis', glyph: '♛', title: 'Analysis board', text: 'Set up any position and let the engine weigh in.', ready: false },
+  { to: '/puzzles', glyph: '♝', title: 'Puzzles', text: 'Positions from real blunders. Find the move that punishes it.', ready: true },
+  { to: '/analysis', glyph: '♛', title: 'Analysis board', text: 'Set up any position and let the engine weigh in.', ready: true },
 ];
 
 export function Home() {

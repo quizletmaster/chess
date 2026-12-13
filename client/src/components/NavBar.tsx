@@ -17,6 +17,8 @@ export function NavBar() {
         </Link>
         <nav className="nav-links">
           <NavLink to="/play/computer">Computer</NavLink>
+          <NavLink to="/puzzles">Puzzles</NavLink>
+          <NavLink to="/analysis">Analysis</NavLink>
           {user && <NavLink to={profilePath(user.username)}>Profile</NavLink>}
         </nav>
         <div className="nav-account">

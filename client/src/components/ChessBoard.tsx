@@ -25,6 +25,8 @@ type Props = {
   arrows?: Arrow[];
   /** Anything to draw on top of the board (animations, result cards). */
   overlay?: ReactNode;
+  /** Extra square highlights, e.g. a puzzle hint. */
+  highlights?: Record<string, CSSProperties>;
 };
 
 const HIGHLIGHT = 'rgba(176, 204, 52, 0.5)';
@@ -33,7 +35,17 @@ const MOVE_DOT = 'radial-gradient(circle, rgba(46, 26, 10, 0.32) 21%, transparen
 const CAPTURE_RING = 'radial-gradient(circle, transparent 55%, rgba(46, 26, 10, 0.32) 57%)';
 const CHECK_GLOW = 'radial-gradient(circle, rgba(255, 30, 30, 0.95) 0%, rgba(230, 20, 20, 0.6) 30%, rgba(200, 0, 0, 0) 72%)';
 
-export function ChessBoard({ fen, orientation, movableColor, lastMove, onMove, id = 'board', arrows, overlay }: Props) {
+export function ChessBoard({
+  fen,
+  orientation,
+  movableColor,
+  lastMove,
+  onMove,
+  id = 'board',
+  arrows,
+  overlay,
+  highlights,
+}: Props) {
   const position = useMemo(() => new Chess(fen), [fen]);
   const [selected, setSelected] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null);
@@ -109,6 +121,7 @@ export function ChessBoard({ fen, orientation, movableColor, lastMove, onMove, i
     const [king] = position.findPiece({ type: 'k', color: position.turn() });
     if (king) addStyle(king, { backgroundImage: CHECK_GLOW });
   }
+  for (const [square, style] of Object.entries(highlights ?? {})) addStyle(square, style);
   if (selected) addStyle(selected, { backgroundColor: SELECTED });
   for (const move of targets) {
     addStyle(move.to, { backgroundImage: move.captured ? CAPTURE_RING : MOVE_DOT, cursor: 'pointer' });

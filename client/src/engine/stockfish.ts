@@ -11,6 +11,9 @@ export type SearchOptions = {
 
 type Listener = (line: string) => void;
 
+/** One engine line. Scores are from White's point of view; `mate` counts moves (negative: Black mates). */
+export type EngineLine = { depth: number; cp: number | null; mate: number | null; pv: string[] };
+
 export class StockfishEngine {
   private worker: Worker;
   private listeners = new Set<Listener>();
@@ -75,6 +78,7 @@ export class StockfishEngine {
   bestMove(fen: string, { skill, depth, movetimeMs }: SearchOptions): Promise<string> {
     const run = async () => {
       await this.ready;
+      this.send('setoption name MultiPV value 1');
       this.send(`setoption name Skill Level value ${skill}`);
       this.send(`position fen ${fen}`);
       this.send(`go depth ${depth} movetime ${Math.max(10, Math.round(movetimeMs))}`);
@@ -82,6 +86,50 @@ export class StockfishEngine {
       const move = line.split(' ')[1];
       if (!move || move === '(none)') throw new Error('The engine has no move in this position.');
       return move;
+    };
+    const result = this.queue.then(run, run);
+    this.queue = result.catch(() => {});
+    return result;
+  }
+
+  /**
+   * Full-strength analysis of a position. Scores are from White's point of view.
+   * `onUpdate` is called as the search deepens, for live displays.
+   */
+  analyse(
+    fen: string,
+    { depth, multipv = 1, movetimeMs }: { depth: number; multipv?: number; movetimeMs?: number },
+    onUpdate?: (lines: EngineLine[]) => void,
+  ): Promise<EngineLine[]> {
+    const whiteToMove = fen.split(' ')[1] === 'w';
+    const run = async () => {
+      await this.ready;
+      this.send('setoption name Skill Level value 20');
+      this.send(`setoption name MultiPV value ${multipv}`);
+      this.send(`position fen ${fen}`);
+      const lines: EngineLine[] = [];
+      const listener: Listener = (line) => {
+        if (!line.startsWith('info ') || !line.includes(' pv ') || / (lower|upper)bound/.test(line)) return;
+        const k = Number(/ multipv (\d+)/.exec(line)?.[1] ?? 1);
+        const mate = / score mate (-?\d+)/.exec(line);
+        const cp = / score cp (-?\d+)/.exec(line);
+        const sign = whiteToMove ? 1 : -1;
+        lines[k - 1] = {
+          depth: Number(/ depth (\d+)/.exec(line)?.[1] ?? 0),
+          cp: cp ? sign * Number(cp[1]) : null,
+          mate: mate ? sign * Number(mate[1]) : null,
+          pv: line.split(' pv ')[1].trim().split(' '),
+        };
+        onUpdate?.(lines.filter(Boolean));
+      };
+      this.listeners.add(listener);
+      try {
+        this.send(`go depth ${depth}${movetimeMs ? ` movetime ${movetimeMs}` : ''}`);
+        await this.waitFor((l) => l.startsWith('bestmove'), 300_000);
+      } finally {
+        this.listeners.delete(listener);
+      }
+      return lines.filter(Boolean);
     };
     const result = this.queue.then(run, run);
     this.queue = result.catch(() => {});

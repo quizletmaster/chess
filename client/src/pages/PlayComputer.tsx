@@ -1,6 +1,6 @@
 import { Chess, DEFAULT_POSITION, type Color, type Move } from 'chess.js';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { CheckmateFx } from '../components/CheckmateFx';
 import { ChessBoard, type MoveInput } from '../components/ChessBoard';
 import { MoveList } from '../components/MoveList';
@@ -60,6 +60,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function PlayComputer() {
   useTitle('Play vs Computer');
   const { user } = useAuth();
+  const navigate = useNavigate();
   const userRef = useRef(user);
   userRef.current = user;
 
@@ -356,6 +357,11 @@ export function PlayComputer() {
       />
     );
   };
+  function reviewGame() {
+    if (saveState.status === 'saved') navigate(`/game/${saveState.id}`, { state: { review: true } });
+    else navigate('/analysis', { state: { pgn: chessRef.current.pgn() } });
+  }
+
   const topColor: Color = orientation === 'white' ? 'b' : 'w';
   const bottomColor: Color = topColor === 'w' ? 'b' : 'w';
   const outcome = gameOver ? describeOutcome(gameOver, active.playerColor) : null;
@@ -388,8 +394,8 @@ export function PlayComputer() {
                 <button type="button" className="button button-primary" onClick={() => startGame(settings)}>
                   Rematch
                 </button>
-                <button type="button" className="button" onClick={backToSetup}>
-                  New game
+                <button type="button" className="button" onClick={reviewGame}>
+                  Review
                 </button>
               </div>
               <SaveStatus state={saveState} />
@@ -459,7 +465,10 @@ export function PlayComputer() {
                     <button type="button" className="button button-primary" onClick={() => startGame(settings)}>
                       Rematch
                     </button>
-                    <button type="button" className="button" onClick={backToSetup}>
+                    <button type="button" className="button" onClick={reviewGame}>
+                      Review game
+                    </button>
+                    <button type="button" className="button button-ghost" onClick={backToSetup}>
                       New game
                     </button>
                   </div>

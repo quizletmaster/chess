@@ -1,10 +1,12 @@
 import { Link, Route, Routes } from 'react-router';
 import { NavBar } from './components/NavBar';
+import { Analysis } from './pages/Analysis';
 import { AuthPage } from './pages/AuthPage';
 import { GameReplay } from './pages/GameReplay';
 import { Home } from './pages/Home';
 import { PlayComputer } from './pages/PlayComputer';
 import { Profile } from './pages/Profile';
+import { Puzzles } from './pages/Puzzles';
 import { useTitle } from './lib/format';
 
 export function App() {
@@ -15,6 +17,8 @@ export function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/play/computer" element={<PlayComputer />} />
+          <Route path="/puzzles" element={<Puzzles />} />
+          <Route path="/analysis" element={<Analysis />} />
           <Route path="/login" element={<AuthPage mode="login" key="login" />} />
           <Route path="/signup" element={<AuthPage mode="signup" key="signup" />} />
           <Route path="/u/:username" element={<Profile />} />

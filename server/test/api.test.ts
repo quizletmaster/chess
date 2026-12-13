@@ -41,7 +41,7 @@ describe('auth', () => {
       .post('/api/auth/signup')
       .send({ username: 'Alice', email: 'Alice@Example.com', password: 'hunter22hunter' });
     expect(signup.status).toBe(201);
-    expect(signup.body.user).toMatchObject({ username: 'Alice', email: 'alice@example.com', rating: 1200 });
+    expect(signup.body.user).toMatchObject({ username: 'Alice', email: 'alice@example.com', rating: 1500, provisional: true });
     expect(signup.body.user.passwordHash).toBeUndefined();
     expect(signup.headers['set-cookie'][0]).toMatch(/sid=.*HttpOnly/i);
 
@@ -172,5 +172,39 @@ describe('profile', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.user.username).toBe('FrankTheTank');
     await request(app).get('/api/users/franktheTANK').expect(200);
+  });
+});
+
+describe('puzzles', () => {
+  it('rates the first try only, and checks the moves on the server', async () => {
+    const { PUZZLES } = await import('../../shared/puzzles.js');
+    const puzzle = PUZZLES.find((p) => p.kind === 'mateIn2') ?? PUZZLES[0];
+    const solution = puzzle.moves.filter((_, i) => i % 2 === 1);
+    const agent = await signUp('Hana');
+
+    const me = await agent.get('/api/puzzles/me');
+    expect(me.body.profile).toMatchObject({ rating: 1500, solved: [], attempted: [] });
+
+    const first = await agent.post('/api/puzzles/attempts').send({ puzzleId: puzzle.id, moves: solution });
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ solved: true, counted: true });
+    expect(first.body.change).toBeGreaterThan(0);
+    expect(first.body.profile.solved).toEqual([puzzle.id]);
+
+    // A second try doesn't count again.
+    const again = await agent.post('/api/puzzles/attempts').send({ puzzleId: puzzle.id, moves: solution });
+    expect(again.body).toMatchObject({ counted: false, change: 0 });
+
+    // A wrong answer on another puzzle lowers the rating.
+    const other = PUZZLES.find((p) => p.id !== puzzle.id && p.kind === 'advantage')!;
+    const wrong = await agent.post('/api/puzzles/attempts').send({ puzzleId: other.id, moves: ['a2a3'] });
+    expect(wrong.body).toMatchObject({ solved: false, counted: true });
+    expect(wrong.body.change).toBeLessThan(0);
+  });
+
+  it('needs a login and a real puzzle', async () => {
+    await request(app).get('/api/puzzles/me').expect(401);
+    const agent = await signUp('Ivan');
+    await agent.post('/api/puzzles/attempts').send({ puzzleId: 'nope', moves: [] }).expect(404);
   });
 });

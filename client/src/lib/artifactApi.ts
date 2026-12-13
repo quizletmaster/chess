@@ -4,7 +4,9 @@
  * under the viewer's private `data/users/<id>/` folder.
  */
 import { Chess } from 'chess.js';
-import type { Api, GameDetail, GameSummary, SaveGameInput, SelfUser, Stats } from './api';
+import type { Api, GameDetail, GameSummary, PuzzleProfile, SaveGameInput, SelfUser, Stats } from './api';
+import { checkSolution, puzzleById, ratePuzzle } from '../../../shared/puzzles.js';
+import { DEFAULT_GLICKO } from '../../../shared/glicko2.js';
 import { claudeUse, withTimeout, type ClaudeDb, type ClaudeUser, type CollectionRef } from './claude';
 
 type StoredGame = {
@@ -85,6 +87,26 @@ function statsOf(games: GameSummary[]): Stats {
 
 const unavailable = () => Promise.reject(new Error('Not available in this version.'));
 
+/** The viewer's own settings document: data/users/<id>/chess (puzzle rating and history). */
+function profileDoc(ctx: Context) {
+  if (!ctx.db || !ctx.uid) throw new Error('Sign in to Claude to keep your puzzle rating.');
+  return ctx.db.doc(`data/users/${ctx.uid}/chess`);
+}
+
+function toPuzzleProfile(data: Record<string, unknown> | undefined): PuzzleProfile {
+  const p = (data?.puzzle as { rating: number; rd: number; vol: number } | undefined) ?? DEFAULT_GLICKO;
+  return {
+    rating: p.rating,
+    rd: p.rd,
+    vol: p.vol,
+    solved: (data?.puzzleSolved as string[] | undefined) ?? [],
+    attempted: (data?.puzzleAttempted as string[] | undefined) ?? [],
+  };
+}
+
+// Writes to the profile document go one at a time.
+let profileWrites: Promise<unknown> = Promise.resolve();
+
 export const artifactApi: Api = {
   async me() {
     const ctx = await context();
@@ -137,6 +159,42 @@ export const artifactApi: Api = {
     chess.setHeader('Termination', g.termination);
     const detail: GameDetail = { ...toSummary(snap.id, g, ctx.name), pgn: chess.pgn(), finalFen: g.finalFen };
     return { game: detail };
+  },
+
+  async puzzleProfile() {
+    const ctx = await context();
+    const snap = await withTimeout(profileDoc(ctx).get(), 10_000, "Your puzzle rating can't be reached right now.");
+    return { profile: toPuzzleProfile(snap.exists ? snap.data() : {}) };
+  },
+
+  recordPuzzle({ puzzleId, moves }) {
+    const run = async () => {
+      const ctx = await context();
+      const puzzle = puzzleById(puzzleId);
+      if (!puzzle) throw new Error('Puzzle not found.');
+      const solved = checkSolution(puzzle, moves);
+      const doc = profileDoc(ctx);
+      const snap = await doc.get();
+      const data = { ...(snap.exists ? snap.data() : {}) };
+      const before = toPuzzleProfile(data);
+      if (before.attempted.includes(puzzleId)) return { solved, change: 0, counted: false, profile: before };
+      const next = ratePuzzle(before, puzzle, solved);
+      const profile: PuzzleProfile = {
+        ...next,
+        solved: solved ? [...before.solved, puzzleId] : before.solved,
+        attempted: [...before.attempted, puzzleId],
+      };
+      await doc.set({
+        ...data,
+        puzzle: { rating: next.rating, rd: next.rd, vol: next.vol },
+        puzzleSolved: profile.solved,
+        puzzleAttempted: profile.attempted,
+      });
+      return { solved, change: Math.round(next.rating) - Math.round(before.rating), counted: true, profile };
+    };
+    const result = profileWrites.then(run, run);
+    profileWrites = result.catch(() => {});
+    return result;
   },
 
   async saveGame(input: SaveGameInput) {

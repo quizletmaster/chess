@@ -1,8 +1,11 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
+  doublePrecision,
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -20,8 +23,14 @@ export const users = pgTable(
     // scrypt hash; null for accounts that only use Google sign-in
     passwordHash: text('password_hash'),
     googleId: text('google_id'),
-    // Used by matchmaking in a later step; everyone starts at 1200.
-    rating: integer('rating').notNull().default(1200),
+    // Glicko-2 rating for online games (see shared/glicko2.ts).
+    rating: doublePrecision('rating').notNull().default(1500),
+    ratingRd: doublePrecision('rating_rd').notNull().default(350),
+    ratingVol: doublePrecision('rating_vol').notNull().default(0.06),
+    // Separate Glicko-2 rating for puzzles.
+    puzzleRating: doublePrecision('puzzle_rating').notNull().default(1500),
+    puzzleRd: doublePrecision('puzzle_rd').notNull().default(350),
+    puzzleVol: doublePrecision('puzzle_vol').notNull().default(0.06),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -66,12 +75,32 @@ export const games = pgTable(
     pgn: text('pgn').notNull(),
     finalFen: text('final_fen').notNull(),
     plyCount: integer('ply_count').notNull(),
+    // Online games: whether ratings changed, and each player's rating before the game and the change.
+    rated: boolean('rated').notNull().default(false),
+    whiteRating: integer('white_rating'),
+    blackRating: integer('black_rating'),
+    whiteRatingDiff: integer('white_rating_diff'),
+    blackRatingDiff: integer('black_rating_diff'),
     endedAt: timestamp('ended_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index('games_white_user_idx').on(t.whiteUserId, t.endedAt),
     index('games_black_user_idx').on(t.blackUserId, t.endedAt),
   ],
+);
+
+/** First try at each puzzle per user; only the first try changes the puzzle rating. */
+export const puzzleAttempts = pgTable(
+  'puzzle_attempts',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    puzzleId: varchar('puzzle_id', { length: 16 }).notNull(),
+    solved: boolean('solved').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.puzzleId] })],
 );
 
 export type User = typeof users.$inferSelect;

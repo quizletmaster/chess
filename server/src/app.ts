@@ -8,6 +8,7 @@ import type { Env } from './env.js';
 import { errorHandler } from './lib/http.js';
 import { createAuthRouter } from './routes/auth.js';
 import { createGamesRouter } from './routes/games.js';
+import { createPuzzlesRouter } from './routes/puzzles.js';
 import { createUsersRouter } from './routes/users.js';
 
 type Options = {
@@ -32,6 +33,7 @@ export function createApp({ db, env, clientDist }: Options) {
   app.use('/api/auth', createAuthRouter({ db, env }));
   app.use('/api/users', createUsersRouter({ db }));
   app.use('/api/games', createGamesRouter({ db }));
+  app.use('/api/puzzles', createPuzzlesRouter({ db }));
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'Not found.' });
   });

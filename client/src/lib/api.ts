@@ -2,7 +2,16 @@ import { IS_ARTIFACT } from '../config';
 import type { Result, Termination } from '../../../shared/status.js';
 import { artifactApi } from './artifactApi';
 
-export type PublicUser = { id: string; username: string; rating: number; createdAt: string };
+export type PublicUser = {
+  id: string;
+  username: string;
+  rating: number;
+  provisional?: boolean;
+  puzzleRating?: number;
+  createdAt: string;
+};
+export type PuzzleProfile = { rating: number; rd: number; vol: number; solved: string[]; attempted: string[] };
+export type PuzzleAttemptResult = { solved: boolean; change: number; counted: boolean; profile: PuzzleProfile };
 export type SelfUser = PublicUser & { email: string | null; hasPassword: boolean; googleLinked: boolean };
 export type Stats = { games: number; wins: number; losses: number; draws: number };
 
@@ -71,6 +80,9 @@ const httpApi = {
     ),
   getGame: (id: string) => request<{ game: GameDetail }>('GET', `/games/${encodeURIComponent(id)}`),
   saveGame: (input: SaveGameInput) => request<{ id: string }>('POST', '/games', input),
+  puzzleProfile: () => request<{ profile: PuzzleProfile }>('GET', '/puzzles/me'),
+  recordPuzzle: (input: { puzzleId: string; moves: string[] }) =>
+    request<PuzzleAttemptResult>('POST', '/puzzles/attempts', input),
 };
 
 export type Api = typeof httpApi;

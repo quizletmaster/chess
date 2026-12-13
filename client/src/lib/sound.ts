@@ -171,3 +171,14 @@ export function playGameEnd(outcome: 'win' | 'loss' | 'draw') {
     ]);
   }
 }
+
+/** A soft low note for a wrong puzzle move. */
+export function playWrong() {
+  melody(
+    [
+      ['D4', 0, 0.35],
+      ['C#4', 0.1, 0.45],
+    ],
+    0.12,
+  );
+}
