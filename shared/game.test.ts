@@ -1,8 +1,8 @@
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
-import { createClock, flaggedSide, formatClock, pauseClock, pressClock, remaining, startClock } from './clock';
-import { materialFromFen } from './material';
-import { describeOutcome, detectGameOver, hasMatingMaterial, timeoutResult } from './status';
+import { createClock, flaggedSide, formatClock, pauseClock, pressClock, remaining, startClock } from './clock.js';
+import { materialFromFen } from './material.js';
+import { describeOutcome, detectGameOver, hasMatingMaterial, timeoutResult } from './status.js';
 
 describe('clock', () => {
   it('charges thinking time to the side to move and adds the increment', () => {

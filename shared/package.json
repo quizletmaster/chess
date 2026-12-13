@@ -1,0 +1,15 @@
+{
+  "name": "@chess/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pure game logic used by both the server and the client: clocks, game-over rules, ratings, puzzles.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}

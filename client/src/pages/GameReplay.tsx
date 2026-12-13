@@ -5,8 +5,9 @@ import { ChessBoard } from '../components/ChessBoard';
 import { MoveList } from '../components/MoveList';
 import { NavControls } from '../components/NavControls';
 import { PlayerBar } from '../components/PlayerBar';
-import { materialFromFen } from '../game/material';
-import { terminationLabel } from '../game/status';
+import { materialFromFen } from '../../../shared/material.js';
+import { terminationLabel } from '../../../shared/status.js';
+import { IS_ARTIFACT } from '../config';
 import { api, type GameDetail } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatDate, formatTimeControl, sideName, useTitle } from '../lib/format';
@@ -143,9 +144,11 @@ export function GameReplay() {
             onFlip={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
           />
           <div className="game-actions">
-            <button type="button" className="button" onClick={downloadPgn}>
-              Download PGN
-            </button>
+            {!IS_ARTIFACT && (
+              <button type="button" className="button" onClick={downloadPgn}>
+                Download PGN
+              </button>
+            )}
             <button type="button" className="button button-ghost" onClick={copyPgn}>
               {copied ? 'Copied!' : 'Copy PGN'}
             </button>

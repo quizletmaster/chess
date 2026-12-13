@@ -1,12 +1,14 @@
 import { Chess, DEFAULT_POSITION, type Color, type Move } from 'chess.js';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { Link } from 'react-router';
+import { CheckmateFx } from '../components/CheckmateFx';
 import { ChessBoard, type MoveInput } from '../components/ChessBoard';
 import { MoveList } from '../components/MoveList';
 import { NavControls } from '../components/NavControls';
 import { PlayerBar } from '../components/PlayerBar';
 import { ENGINE_LEVELS, getLevel } from '../engine/levels';
-import { StockfishEngine, parseUciMove } from '../engine/stockfish';
+import { StockfishEngine, loadEngine, parseUciMove } from '../engine/stockfish';
+import { ENGINE_BASE, IS_ARTIFACT } from '../config';
 import {
   TIME_CONTROLS,
   createClock,
@@ -16,11 +18,12 @@ import {
   remaining,
   startClock,
   type ClockState,
-} from '../game/clock';
-import { materialFromFen } from '../game/material';
-import { describeOutcome, detectGameOver, resignResult, timeoutResult, type GameOver } from '../game/status';
+} from '../../../shared/clock.js';
+import { materialFromFen } from '../../../shared/material.js';
+import { describeOutcome, detectGameOver, resignResult, timeoutResult, type GameOver } from '../../../shared/status.js';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { playGameEnd, playMove } from '../lib/sound';
 import { formatTimeControl, useTitle } from '../lib/format';
 
 type ColorChoice = 'white' | 'black' | 'random';
@@ -64,14 +67,23 @@ export function PlayComputer() {
   const engineRef = useRef<StockfishEngine | null>(null);
   const [engineStatus, setEngineStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   useEffect(() => {
-    const engine = new StockfishEngine();
-    engineRef.current = engine;
-    engine.ready.then(
-      () => setEngineStatus('ready'),
-      () => setEngineStatus('error'),
+    let cancelled = false;
+    let engine: StockfishEngine | null = null;
+    loadEngine(ENGINE_BASE).then(
+      (e) => {
+        if (cancelled) {
+          e.terminate();
+          return;
+        }
+        engine = e;
+        engineRef.current = e;
+        setEngineStatus('ready');
+      },
+      () => !cancelled && setEngineStatus('error'),
     );
     return () => {
-      engine.terminate();
+      cancelled = true;
+      engine?.terminate();
       engineRef.current = null;
     };
   }, []);
@@ -111,6 +123,12 @@ export function PlayComputer() {
   const [thinking, setThinking] = useState(false);
   const [confirmResign, setConfirmResign] = useState(false);
   const [engineError, setEngineError] = useState<string | null>(null);
+  const [mateFx, setMateFx] = useState<{ kingSquare: string; color: Color } | null>(null);
+  const fxTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearFxTimers = () => {
+    fxTimers.current.forEach(clearTimeout);
+    fxTimers.current = [];
+  };
   const [, rerender] = useReducer((x: number) => x + 1, 0);
 
   const setPhase = (p: Phase) => {
@@ -152,8 +170,22 @@ export function PlayComputer() {
       setThinking(false);
       setConfirmResign(false);
       setGameOver(over);
-      setShowResult(true);
       saveFinishedGame(over);
+      const { outcome } = describeOutcome(over, activeRef.current.playerColor);
+      clearFxTimers();
+      if (over.termination === 'checkmate') {
+        // Let the king topple before the result card covers the board.
+        const chess = chessRef.current;
+        const [kingSquare] = chess.findPiece({ type: 'k', color: chess.turn() });
+        setMateFx({ kingSquare, color: chess.turn() });
+        fxTimers.current.push(
+          setTimeout(() => playGameEnd(outcome), 650),
+          setTimeout(() => setShowResult(true), 1700),
+        );
+      } else {
+        playGameEnd(outcome);
+        setShowResult(true);
+      }
     },
     [saveFinishedGame],
   );
@@ -162,11 +194,13 @@ export function PlayComputer() {
     (input: MoveInput): boolean => {
       if (phaseRef.current !== 'playing') return false;
       const chess = chessRef.current;
+      let played: Move;
       try {
-        chess.move(input);
+        played = chess.move(input);
       } catch {
         return false;
       }
+      playMove(!!played.captured);
       const now = performance.now();
       if (clockRef.current) {
         // The clock starts once White has moved, like on most chess sites.
@@ -202,6 +236,8 @@ export function PlayComputer() {
     setConfirmResign(false);
     setThinking(false);
     setEngineError(null);
+    setMateFx(null);
+    clearFxTimers();
     setPhase('playing');
   }
 
@@ -215,6 +251,8 @@ export function PlayComputer() {
     setGameOver(null);
     setShowResult(false);
     setThinking(false);
+    setMateFx(null);
+    clearFxTimers();
     setOrientation(settings.colorChoice === 'black' ? 'black' : 'white');
     setPhase('setup');
   }
@@ -333,6 +371,11 @@ export function PlayComputer() {
             movableColor={movableColor}
             lastMove={lastMove}
             onMove={applyMove}
+            overlay={
+              mateFx && isLive ? (
+                <CheckmateFx boardId="board" kingSquare={mateFx.kingSquare} color={mateFx.color} orientation={orientation} />
+              ) : null
+            }
           />
           {outcome && showResult && (
             <div className={`result-overlay result-${outcome.outcome}`} role="dialog" aria-label="Game over">
@@ -441,7 +484,9 @@ function SaveStatus({ state }: { state: SaveState }) {
         </p>
       );
     case 'guest':
-      return (
+      return IS_ARTIFACT ? (
+        <p className="save-status muted">Games are saved when you're signed in to Claude.</p>
+      ) : (
         <p className="save-status muted">
           <Link to="/signup">Sign up</Link> or <Link to="/login">log in</Link> to save your games.
         </p>
@@ -524,7 +569,7 @@ function SetupPanel({
       {engineStatus === 'error' && (
         <p className="error-text">The chess engine couldn't load. Try refreshing the page.</p>
       )}
-      {!loggedIn && (
+      {!loggedIn && !IS_ARTIFACT && (
         <p className="muted small center">
           <Link to="/login">Log in</Link> to save your games and see your stats.
         </p>

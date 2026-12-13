@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
@@ -8,8 +8,10 @@ import { migrate as migratePg } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 import * as schema from './schema.js';
 
-// Resolves to server/drizzle from both src/db (dev) and dist/db (production).
-const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url));
+// server/drizzle, found from src/db/ (dev, tests) or from the bundled dist/index.js (production).
+const migrationsFolder = ['../../drizzle', '../drizzle']
+  .map((rel) => fileURLToPath(new URL(rel, import.meta.url)))
+  .find((dir) => existsSync(`${dir}/meta/_journal.json`))!;
 
 /**
  * Both drivers expose the same Drizzle query builder, so the rest of the app

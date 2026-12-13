@@ -31,6 +31,9 @@ mkdirSync(outDir, { recursive: true });
 // The engine looks for a .wasm file with the same name as its .js file.
 copyFileSync(path.join(binDir, js), path.join(outDir, 'stockfish.js'));
 copyFileSync(path.join(binDir, wasm), path.join(outDir, 'stockfish.wasm'));
+// Pure-JavaScript fallback for pages that block WebAssembly.
+const asm = files.find((f) => /-asm\.js$/.test(f));
+if (asm) copyFileSync(path.join(binDir, asm), path.join(outDir, 'stockfish-asm.js'));
 const license = path.join(pkgDir, 'Copying.txt');
 if (existsSync(license)) copyFileSync(license, path.join(outDir, 'COPYING.txt'));
 console.log(`[copy-stockfish] ${js} -> public/stockfish/stockfish.js`);

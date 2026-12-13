@@ -1,14 +1,22 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ChessBoard } from '../components/ChessBoard';
-import { APP_NAME } from '../config';
+import { IS_ARTIFACT, profilePath } from '../config';
 import { api, type GameSummary } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useTitle } from '../lib/format';
 import { GameTable } from './Profile';
 
-// A position from the Italian Game, for the hero board.
-const HERO_FEN = 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
+// Paul Morphy's Opera Game (Paris, 1858), the final position after 17.Rd8#.
+const OPERA_GAME_FEN = '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17';
+
+export const MODES = [
+  { to: '/play/online', glyph: '♟', title: 'Play online', text: 'Get paired with someone near your rating.', ready: false },
+  { to: '/play/friend', glyph: '♞', title: 'Challenge a friend', text: 'Send a link. The game starts when they open it.', ready: false },
+  { to: '/play/computer', glyph: '♜', title: 'Play the computer', text: 'Eight levels of Stockfish, from patient to merciless.', ready: true },
+  { to: '/puzzles', glyph: '♝', title: 'Puzzles', text: 'Positions from real blunders. Find the move that punishes it.', ready: false },
+  { to: '/analysis', glyph: '♛', title: 'Analysis board', text: 'Set up any position and let the engine weigh in.', ready: false },
+];
 
 export function Home() {
   useTitle('');
@@ -23,49 +31,63 @@ export function Home() {
       .catch(() => setRecent([]));
   }, [user]);
 
+  const modes = MODES.filter((m) => m.ready);
+  const primary = modes[0];
+
   return (
     <div className="page">
       <section className="hero">
-        <div className="hero-board">
-          <ChessBoard id="hero" fen={HERO_FEN} orientation="white" movableColor={null} />
-        </div>
         <div className="hero-copy">
-          <h1>Play chess online on {APP_NAME}</h1>
-          <p className="muted">
-            Challenge Stockfish at eight difficulty levels, from total beginner to grandmaster strength. Create an account to
-            save every game and track your results.
+          <p className="kicker">{user ? `Welcome back, ${user.username}` : 'Open late, every night'}</p>
+          <h1>Pull up a chair.</h1>
+          <p className="lede">
+            Play someone across the world, send a friend a challenge, or sit down against Stockfish. Every game is kept, so
+            you can go back and find the move where it turned.
           </p>
           <div className="hero-actions">
-            <Link to="/play/computer" className="button button-primary button-large">
-              <span aria-hidden="true">♞</span> Play the computer
+            <Link to={primary.to} className="button button-primary button-large">
+              {primary.title}
             </Link>
-            {!user && (
+            {!user && !IS_ARTIFACT && (
               <Link to="/signup" className="button button-large">
-                Create a free account
+                Join the club
               </Link>
             )}
           </div>
-          <ul className="feature-list">
-            <li>Drag-and-drop or click-to-move with legal move hints</li>
-            <li>Bullet, blitz, rapid and classical clocks</li>
-            <li>Replay and download every game as PGN</li>
-          </ul>
         </div>
+        <figure className="hero-board">
+          <ChessBoard id="hero" fen={OPERA_GAME_FEN} orientation="white" movableColor={null} lastMove={{ from: 'd1', to: 'd8' }} />
+          <figcaption>
+            Morphy against the Duke of Brunswick and Count Isouard, Paris 1858. Two sacrifices, then 17. Rd8 mate.
+          </figcaption>
+        </figure>
       </section>
+
+      <nav className="modes" aria-label="Ways to play">
+        {modes.map((m) => (
+          <Link key={m.to} to={m.to} className="mode">
+            <span className="mode-glyph" aria-hidden="true">
+              {m.glyph}
+            </span>
+            <span className="mode-title">{m.title}</span>
+            <span className="mode-text">{m.text}</span>
+          </Link>
+        ))}
+      </nav>
 
       {user && (
         <section className="panel">
           <div className="panel-header">
             <h2 className="panel-title">Your recent games</h2>
-            <Link to={`/u/${user.username}`} className="small">
-              View all
+            <Link to={profilePath(user.username)} className="small">
+              All games
             </Link>
           </div>
           {recent === null ? (
-            <p className="muted">Loading…</p>
+            <p className="muted">Fetching your games…</p>
           ) : recent.length === 0 ? (
             <p className="muted">
-              No games yet. <Link to="/play/computer">Play your first game</Link>.
+              Nothing yet. <Link to="/play/computer">Play your first game</Link>.
             </p>
           ) : (
             <GameTable games={recent} username={user.username} />

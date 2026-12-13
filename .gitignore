@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-artifact/
 *.tsbuildinfo
 
 # Local database (PGlite) created when DATABASE_URL is not set

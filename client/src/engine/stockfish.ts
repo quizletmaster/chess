@@ -99,6 +99,44 @@ export class StockfishEngine {
   }
 }
 
+/**
+ * Starts the WebAssembly engine. If it can't start (for example where a page's
+ * security policy blocks WebAssembly), falls back to the slower pure-JavaScript build.
+ */
+export async function loadEngine(base: string): Promise<StockfishEngine> {
+  const attempt = async (file: string) => {
+    const engine = new StockfishEngine(`${base}${file}`);
+    try {
+      await Promise.race([
+        engine.ready,
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Engine start timed out')), 15_000)),
+      ]);
+      return engine;
+    } catch (err) {
+      engine.terminate();
+      throw err;
+    }
+  };
+  if (canCompileWasm()) {
+    try {
+      return await attempt('stockfish.js');
+    } catch {
+      // fall through to the JavaScript build
+    }
+  }
+  return attempt('stockfish-asm.js');
+}
+
+/** Compiles an empty WebAssembly module: fails at once where a security policy blocks WebAssembly. */
+function canCompileWasm(): boolean {
+  try {
+    new WebAssembly.Module(new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** "e7e8q" -> { from: 'e7', to: 'e8', promotion: 'q' } */
 export function parseUciMove(uci: string) {
   return {

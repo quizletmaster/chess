@@ -1,5 +1,5 @@
 import type { PieceSymbol } from 'chess.js';
-import { formatClock } from '../game/clock';
+import { formatClock } from '../../../shared/clock.js';
 
 const PIECE_GLYPH: Record<string, string> = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
 
@@ -28,7 +28,13 @@ export function PlayerBar({ name, subtitle, avatar, captured, advantage, timeMs,
         <div className="player-name">
           {name}
           {subtitle && <span className="player-subtitle">{subtitle}</span>}
-          {thinking && <span className="thinking" aria-label="thinking">•••</span>}
+          {thinking && (
+            <span className="thinking" aria-label="thinking">
+              <i />
+              <i />
+              <i />
+            </span>
+          )}
         </div>
         <div className="captured" aria-label="Captured pieces">
           {captured.map((p, i) => (

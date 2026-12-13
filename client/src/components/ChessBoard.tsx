@@ -1,8 +1,9 @@
 import { Chess, type Square } from 'chess.js';
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Chessboard,
   defaultPieces,
+  type Arrow,
   type PieceDropHandlerArgs,
   type PieceHandlerArgs,
   type SquareHandlerArgs,
@@ -20,15 +21,19 @@ type Props = {
   /** Called with a legal move. Return true if it was played. */
   onMove?: (move: MoveInput) => boolean;
   id?: string;
+  /** Arrows to draw, e.g. the engine's best move. */
+  arrows?: Arrow[];
+  /** Anything to draw on top of the board (animations, result cards). */
+  overlay?: ReactNode;
 };
 
-const HIGHLIGHT = 'rgba(255, 214, 10, 0.45)';
-const SELECTED = 'rgba(255, 214, 10, 0.6)';
-const MOVE_DOT = 'radial-gradient(circle, rgba(0, 0, 0, 0.2) 22%, transparent 24%)';
-const CAPTURE_RING = 'radial-gradient(circle, transparent 56%, rgba(0, 0, 0, 0.2) 58%)';
+const HIGHLIGHT = 'rgba(176, 204, 52, 0.5)';
+const SELECTED = 'rgba(120, 166, 30, 0.62)';
+const MOVE_DOT = 'radial-gradient(circle, rgba(46, 26, 10, 0.32) 21%, transparent 23%)';
+const CAPTURE_RING = 'radial-gradient(circle, transparent 55%, rgba(46, 26, 10, 0.32) 57%)';
 const CHECK_GLOW = 'radial-gradient(circle, rgba(255, 30, 30, 0.95) 0%, rgba(230, 20, 20, 0.6) 30%, rgba(200, 0, 0, 0) 72%)';
 
-export function ChessBoard({ fen, orientation, movableColor, lastMove, onMove, id = 'board' }: Props) {
+export function ChessBoard({ fen, orientation, movableColor, lastMove, onMove, id = 'board', arrows, overlay }: Props) {
   const position = useMemo(() => new Chess(fen), [fen]);
   const [selected, setSelected] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null);
@@ -112,6 +117,7 @@ export function ChessBoard({ fen, orientation, movableColor, lastMove, onMove, i
   const promoColor = movableColor ?? 'w';
 
   return (
+    <div className="board-frame">
     <div className="board-wrap">
       <Chessboard
         options={{
@@ -123,7 +129,10 @@ export function ChessBoard({ fen, orientation, movableColor, lastMove, onMove, i
           darkSquareStyle: { backgroundColor: BOARD_COLORS.dark },
           lightSquareNotationStyle: { color: BOARD_COLORS.dark, fontWeight: 700 },
           darkSquareNotationStyle: { color: BOARD_COLORS.light, fontWeight: 700 },
-          boardStyle: { borderRadius: '4px', overflow: 'hidden' },
+          alphaNotationStyle: { fontSize: '11px', position: 'absolute', bottom: 1, right: 3, userSelect: 'none' },
+          numericNotationStyle: { fontSize: '11px', position: 'absolute', top: 1, left: 3, userSelect: 'none' },
+          boardStyle: { borderRadius: '2px', overflow: 'hidden' },
+          ...(arrows ? { arrows } : {}),
           animationDurationInMs: 160,
           allowDrawingArrows: true,
           onSquareClick: handleSquareClick,
@@ -151,6 +160,8 @@ export function ChessBoard({ fen, orientation, movableColor, lastMove, onMove, i
           </div>
         </div>
       )}
+      {overlay}
+    </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Link, NavLink, useNavigate } from 'react-router';
-import { APP_NAME } from '../config';
+import { APP_NAME, IS_ARTIFACT, profilePath } from '../config';
 import { useAuth } from '../lib/auth';
+import { setMuted, useMuted } from '../lib/sound';
 import { Logo } from './Logo';
 
 export function NavBar() {
@@ -15,13 +16,21 @@ export function NavBar() {
           <span>{APP_NAME}</span>
         </Link>
         <nav className="nav-links">
-          <NavLink to="/play/computer">Play</NavLink>
-          {user && <NavLink to={`/u/${user.username}`}>Profile</NavLink>}
+          <NavLink to="/play/computer">Computer</NavLink>
+          {user && <NavLink to={profilePath(user.username)}>Profile</NavLink>}
         </nav>
         <div className="nav-account">
-          {loading ? null : user ? (
+          <SoundToggle />
+          {IS_ARTIFACT ? (
+            // The artifact's Share / Comment / people controls, drawn in our own header.
             <>
-              <Link to={`/u/${user.username}`} className="nav-user">
+              <claude-people />
+              <claude-comment />
+              <claude-share />
+            </>
+          ) : loading ? null : user ? (
+            <>
+              <Link to={profilePath(user.username)} className="nav-user">
                 {user.username}
               </Link>
               <button
@@ -48,5 +57,30 @@ export function NavBar() {
         </div>
       </div>
     </header>
+  );
+}
+
+function SoundToggle() {
+  const muted = useMuted();
+  return (
+    <button
+      type="button"
+      className="sound-toggle"
+      onClick={() => setMuted(!muted)}
+      aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+      title={muted ? 'Sound off' : 'Sound on'}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" />
+        {muted ? (
+          <path d="M17 9l5 6M22 9l-5 6" />
+        ) : (
+          <>
+            <path d="M16.5 8.5a5 5 0 010 7" />
+            <path d="M19 6a8.5 8.5 0 010 12" />
+          </>
+        )}
+      </svg>
+    </button>
   );
 }

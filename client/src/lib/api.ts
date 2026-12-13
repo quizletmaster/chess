@@ -1,4 +1,6 @@
-import type { Result, Termination } from '../game/status';
+import { IS_ARTIFACT } from '../config';
+import type { Result, Termination } from '../../../shared/status.js';
+import { artifactApi } from './artifactApi';
 
 export type PublicUser = { id: string; username: string; rating: number; createdAt: string };
 export type SelfUser = PublicUser & { email: string | null; hasPassword: boolean; googleLinked: boolean };
@@ -52,7 +54,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   return data as T;
 }
 
-export const api = {
+const httpApi = {
   me: () => request<{ user: SelfUser | null }>('GET', '/auth/me'),
   providers: () => request<{ google: boolean }>('GET', '/auth/providers'),
   signup: (input: { username: string; email: string; password: string }) =>
@@ -70,3 +72,8 @@ export const api = {
   getGame: (id: string) => request<{ game: GameDetail }>('GET', `/games/${encodeURIComponent(id)}`),
   saveGame: (input: SaveGameInput) => request<{ id: string }>('POST', '/games', input),
 };
+
+export type Api = typeof httpApi;
+
+/** The artifact build has no server, so it uses the artifact's own database instead. */
+export const api: Api = IS_ARTIFACT ? artifactApi : httpApi;
