@@ -2,7 +2,7 @@
 
 An online chess platform (chess.com-style), "Knightly". npm workspaces: `shared/` (pure logic), `server/` (Express + Socket.IO + Drizzle) and `client/` (React + Vite). Roadmap steps 1–7 are done; step 8 (social and polish) is next. See DEVELOPMENT.md (README.md is just the Play link).
 
-The client builds three ways: the normal site (talks to the server); a Claude artifact (`npm run build:artifact`) that uses the artifact runtime (`window.claude.use`: db, user, room) instead of a server; and a static GitHub Pages copy (`npm run build:pages`, into `play/`) that keeps everything in the browser and has no online play. `IS_ARTIFACT`, `IS_PAGES` and `HAS_ONLINE` in `client/src/config.ts` switch between them.
+The client builds three ways: the normal site (talks to the server); a Claude artifact (`npm run build:artifact`) that uses the artifact runtime (`window.claude.use`: db, user, room) instead of a server; and a static GitHub Pages copy (`npm run build:pages`, into `play/`) that keeps everything in the browser, has local players instead of accounts (`lib/localStore.ts`, `pages/WhoIsPlaying.tsx`) and no online play. `IS_ARTIFACT`, `IS_PAGES` and `HAS_ONLINE` in `client/src/config.ts` switch between them.
 
 ## Commands
 

@@ -7,11 +7,10 @@ import { checkSolution, puzzleById, ratePuzzle } from '../../../shared/puzzles.j
 import type { Api, GameDetail, GameSummary, PublicUser, SelfUser } from './api';
 import { addLocalGame, localGames, localProfile, localPuzzleProfile, setLocalPuzzleProfile, setLocalUsername, type LocalGame } from './localStore';
 
-const USER_ID = 'local';
-
 function publicUser(): PublicUser {
   const p = localProfile();
-  return { id: USER_ID, username: p.username, rating: 1500, provisional: true, createdAt: p.createdAt };
+  // Each local player has their own id, so the app reloads their data on a switch.
+  return { id: `local-${p.id}`, username: p.username, rating: 1500, provisional: true, createdAt: p.createdAt };
 }
 
 function selfUser(): SelfUser {
@@ -42,9 +41,7 @@ export const localApi: Api = {
   login: unavailable,
   logout: async () => ({ ok: true as const }),
   async updateMe({ username }) {
-    const name = username.trim();
-    if (!/^[A-Za-z0-9_-]{3,20}$/.test(name)) throw new Error('Name must be 3-20 characters: letters, numbers, _ or -.');
-    setLocalUsername(name);
+    setLocalUsername(username);
     return { user: selfUser() };
   },
 

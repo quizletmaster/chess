@@ -48,7 +48,8 @@ export function Puzzles() {
         setNotice(`${err.message} Your rating is kept in this browser for now.`);
         setProfile(await loadPuzzleProfile(false));
       });
-  }, [loading, signedIn]);
+    // Reload when the player changes (local players on GitHub Pages).
+  }, [loading, signedIn, user?.id]);
 
   const record = useCallback(
     (p: Puzzle, moves: string[]) => {

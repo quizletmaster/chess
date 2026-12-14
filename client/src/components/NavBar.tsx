@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { APP_NAME, HAS_ONLINE, IS_ARTIFACT, IS_PAGES, profilePath } from '../config';
 import { useAuth } from '../lib/auth';
 import { setMuted, useMuted } from '../lib/sound';
@@ -7,6 +7,7 @@ import { Logo } from './Logo';
 export function NavBar() {
   const { user, loading, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   return (
     <header className="navbar">
@@ -31,7 +32,17 @@ export function NavBar() {
               <claude-comment />
               <claude-share />
             </>
-          ) : IS_PAGES ? null : loading ? null : user ? (
+          ) : IS_PAGES ? (
+            user && (
+              <Link to="/login" state={{ from: location.pathname }} className="player-chip" title="Switch player">
+                <span className="avatar avatar-user avatar-tiny" aria-hidden="true">
+                  {user.username.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="player-chip-name">{user.username}</span>
+                <span className="player-chip-switch">Switch</span>
+              </Link>
+            )
+          ) : loading ? null : user ? (
             <>
               <Link to={profilePath(user.username)} className="nav-user">
                 {user.username}

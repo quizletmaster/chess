@@ -6,7 +6,7 @@ Knightly runs three ways from the same code:
 
 - **The full site:** a Node server with accounts, Postgres and real-time play over WebSockets.
 - **A Claude artifact:** one page that uses the viewer's Claude account instead of accounts, and the artifact's own database and live room instead of a server.
-- **GitHub Pages:** a static copy in `play/` (computer, puzzles, analysis; games kept in the browser, no online play). The repo root's `index.html` forwards to it.
+- **GitHub Pages:** a static copy in `play/` (computer, puzzles, analysis; no online play). Instead of accounts it has local players: "Who's playing?" lets several people share one browser, each with their own games and puzzle rating, with no passwords. The repo root's `index.html` forwards to it.
 
 ![Home page](docs/screenshots/home.png)
 
@@ -105,7 +105,7 @@ Any host that supports WebSockets works (Render, Railway, Fly.io). Serve it over
 
 ## The GitHub Pages version
 
-GitHub Pages serves this repo's main branch from the root. `index.html` at the root forwards visitors to `play/`, which holds a static build of the client (`npm run build:pages`). It has no server, so games and puzzle progress are kept in the visitor's browser and online play is hidden. After changing the client, run `npm run build:pages` and commit `play/` to update the site.
+GitHub Pages serves this repo's main branch from the root. `index.html` at the root forwards visitors to `play/`, which holds a static build of the client (`npm run build:pages`). It has no server, so games and puzzle progress are kept in the visitor's browser (per local player, see `client/src/lib/localStore.ts`) and online play is hidden. After changing the client, run `npm run build:pages` and commit `play/` to update the site.
 
 ## The Claude artifact version
 

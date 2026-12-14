@@ -38,7 +38,9 @@ export function Home() {
     <div className="page">
       <section className="hero">
         <div className="hero-copy">
-          <p className="kicker">{user && !IS_PAGES ? `Welcome back, ${user.username}` : 'Open late, every night'}</p>
+          <p className="kicker">
+            {user ? (IS_PAGES ? `Playing as ${user.username}` : `Welcome back, ${user.username}`) : 'Open late, every night'}
+          </p>
           <h1>Pull up a chair.</h1>
           <p className="lede">
             {IS_PAGES

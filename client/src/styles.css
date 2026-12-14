@@ -1865,3 +1865,152 @@ claude-share {
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- Local players (GitHub Pages) ---------- */
+
+.player-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.25rem 0.7rem 0.25rem 0.3rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-decoration: none;
+  font-weight: 600;
+}
+.player-chip:hover {
+  background: var(--surface-2);
+}
+.avatar-tiny {
+  width: 30px;
+  height: 30px;
+  font-size: 0.95rem;
+  border-radius: 50%;
+}
+.player-chip-name {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-chip-switch {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.who header {
+  max-width: 40rem;
+}
+.who-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 1rem;
+}
+.who-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  min-height: 210px;
+}
+.who-card[data-current='true'] {
+  border-color: var(--ivory);
+  box-shadow: 0 0 0 1px var(--ivory);
+}
+.who-pick,
+.who-add {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 1.5rem 1rem;
+  background: none;
+  border: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  border-radius: 12px;
+  transition: background 0.15s;
+}
+.who-pick:hover,
+.who-add:hover {
+  background: var(--surface-2);
+}
+.who-pick:hover .who-avatar {
+  transform: translateY(-3px) rotate(-4deg);
+}
+.who-avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 2.3rem;
+  border-radius: 14px;
+  margin-bottom: 0.35rem;
+  transition: transform 0.2s;
+}
+.who-name {
+  font: 800 1.6rem/1.1 var(--display);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.who-badge {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ivory-ink);
+  background: var(--ivory);
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+}
+.who-remove {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.7rem;
+  color: var(--muted);
+  min-height: 32px;
+}
+.who-remove-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0 0.9rem 0.9rem;
+  text-align: center;
+}
+.who-add {
+  border: 1px dashed var(--line);
+  background: transparent;
+}
+.who-card.who-add {
+  border-style: dashed;
+}
+.who-plus {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 2px dashed var(--muted);
+  color: var(--muted);
+  font: 800 2.6rem/1 var(--display);
+  margin-bottom: 0.35rem;
+}
+.who-new {
+  padding: 1.25rem;
+  gap: 0.6rem;
+  justify-content: center;
+}
+.who-new label {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+@media (max-width: 560px) {
+  .player-chip-switch {
+    display: none;
+  }
+}

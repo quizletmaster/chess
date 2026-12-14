@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { IS_ARTIFACT, IS_PAGES } from '../config';
+import { IS_ARTIFACT, IS_PAGES, profilePath } from '../config';
 import { api, type GameSummary, type PublicUser, type Stats } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatDate, formatTimeControl, moveCount, outcomeFor, sideName, useTitle } from '../lib/format';
@@ -32,7 +32,8 @@ export function Profile() {
     return () => {
       ignore = true;
     };
-  }, [username]);
+    // Reload when the signed-in player changes (local players on GitHub Pages).
+  }, [username, me?.id, me?.username]);
 
   async function loadMore() {
     setLoadingMore(true);
@@ -192,7 +193,7 @@ function UsernameEditor({ current }: { current: string }) {
       const { user } = await api.updateMe({ username: value.trim() });
       setUser(user);
       setEditing(false);
-      navigate(`/u/${user.username}`, { replace: true });
+      navigate(profilePath(user.username), { replace: true });
     } catch (err) {
       setError((err as Error).message);
     } finally {

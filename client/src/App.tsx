@@ -1,4 +1,5 @@
 import { Link, Route, Routes } from 'react-router';
+import { IS_PAGES } from './config';
 import { NavBar } from './components/NavBar';
 import { Analysis } from './pages/Analysis';
 import { FriendChallenge } from './pages/FriendChallenge';
@@ -10,6 +11,7 @@ import { Home } from './pages/Home';
 import { PlayComputer } from './pages/PlayComputer';
 import { Profile } from './pages/Profile';
 import { Puzzles } from './pages/Puzzles';
+import { WhoIsPlaying } from './pages/WhoIsPlaying';
 import { useTitle } from './lib/format';
 
 export function App() {
@@ -26,8 +28,12 @@ export function App() {
           <Route path="/play/live/:id" element={<OnlineGame />} />
           <Route path="/puzzles" element={<Puzzles />} />
           <Route path="/analysis" element={<Analysis />} />
-          <Route path="/login" element={<AuthPage mode="login" key="login" />} />
-          <Route path="/signup" element={<AuthPage mode="signup" key="signup" />} />
+          {/* The GitHub Pages build has local players instead of accounts. */}
+          <Route path="/login" element={IS_PAGES ? <WhoIsPlaying key="who" /> : <AuthPage mode="login" key="login" />} />
+          <Route
+            path="/signup"
+            element={IS_PAGES ? <WhoIsPlaying startAdding key="who-new" /> : <AuthPage mode="signup" key="signup" />}
+          />
           <Route path="/u/:username" element={<Profile />} />
           <Route path="/game/:id" element={<GameReplay />} />
           <Route path="*" element={<NotFound />} />
