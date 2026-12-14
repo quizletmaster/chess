@@ -10,6 +10,7 @@
     "prebuild": "node scripts/copy-stockfish.mjs",
     "build": "vite build",
     "build:artifact": "node scripts/copy-stockfish.mjs && vite build --mode artifact && node scripts/inline-artifact.mjs",
+    "build:pages": "node scripts/copy-stockfish.mjs && vite build --mode pages",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
     "typecheck": "tsc --noEmit"

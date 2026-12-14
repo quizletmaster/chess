@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { ChessBoard } from '../components/ChessBoard';
-import { IS_ARTIFACT, profilePath } from '../config';
+import { HAS_ONLINE, IS_ARTIFACT, IS_PAGES, profilePath } from '../config';
 import { api, type GameSummary } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { useTitle } from '../lib/format';
@@ -11,8 +11,8 @@ import { GameTable } from './Profile';
 const OPERA_GAME_FEN = '1n1Rkb1r/p4ppp/4q3/4p1B1/4P3/8/PPP2PPP/2K5 b k - 1 17';
 
 export const MODES = [
-  { to: '/play/online', glyph: '♟', title: 'Play online', text: 'Get paired with someone near your rating.', ready: true },
-  { to: '/play/friend', glyph: '♞', title: 'Challenge a friend', text: IS_ARTIFACT ? 'Ask someone who has this page open, or leave an open challenge.' : 'Send a link. The game starts when they open it.', ready: true },
+  { to: '/play/online', glyph: '♟', title: 'Play online', text: 'Get paired with someone near your rating.', ready: HAS_ONLINE },
+  { to: '/play/friend', glyph: '♞', title: 'Challenge a friend', text: IS_ARTIFACT ? 'Ask someone who has this page open, or leave an open challenge.' : 'Send a link. The game starts when they open it.', ready: HAS_ONLINE },
   { to: '/play/computer', glyph: '♜', title: 'Play the computer', text: 'Eight levels of Stockfish, from patient to merciless.', ready: true },
   { to: '/puzzles', glyph: '♝', title: 'Puzzles', text: 'Positions from real blunders. Find the move that punishes it.', ready: true },
   { to: '/analysis', glyph: '♛', title: 'Analysis board', text: 'Set up any position and let the engine weigh in.', ready: true },
@@ -38,11 +38,12 @@ export function Home() {
     <div className="page">
       <section className="hero">
         <div className="hero-copy">
-          <p className="kicker">{user ? `Welcome back, ${user.username}` : 'Open late, every night'}</p>
+          <p className="kicker">{user && !IS_PAGES ? `Welcome back, ${user.username}` : 'Open late, every night'}</p>
           <h1>Pull up a chair.</h1>
           <p className="lede">
-            Play someone across the world, send a friend a challenge, or sit down against Stockfish. Every game is kept, so
-            you can go back and find the move where it turned.
+            {IS_PAGES
+              ? 'Sit down against Stockfish at any level, sharpen up on puzzles, or dig into a position with the engine. Your games are kept in this browser, so you can go back and find the move where it turned.'
+              : 'Play someone across the world, send a friend a challenge, or sit down against Stockfish. Every game is kept, so you can go back and find the move where it turned.'}
           </p>
           <div className="hero-actions">
             <Link to={primary.to} className="button button-primary button-large">

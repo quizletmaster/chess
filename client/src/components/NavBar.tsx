@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from 'react-router';
-import { APP_NAME, IS_ARTIFACT, profilePath } from '../config';
+import { APP_NAME, HAS_ONLINE, IS_ARTIFACT, IS_PAGES, profilePath } from '../config';
 import { useAuth } from '../lib/auth';
 import { setMuted, useMuted } from '../lib/sound';
 import { Logo } from './Logo';
@@ -16,7 +16,7 @@ export function NavBar() {
           <span>{APP_NAME}</span>
         </Link>
         <nav className="nav-links">
-          <NavLink to="/play/online">Play</NavLink>
+          {HAS_ONLINE && <NavLink to="/play/online">Play</NavLink>}
           <NavLink to="/play/computer">Computer</NavLink>
           <NavLink to="/puzzles">Puzzles</NavLink>
           <NavLink to="/analysis">Analysis</NavLink>
@@ -31,7 +31,7 @@ export function NavBar() {
               <claude-comment />
               <claude-share />
             </>
-          ) : loading ? null : user ? (
+          ) : IS_PAGES ? null : loading ? null : user ? (
             <>
               <Link to={profilePath(user.username)} className="nav-user">
                 {user.username}

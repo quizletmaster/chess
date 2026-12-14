@@ -3,10 +3,12 @@ import { defineConfig } from 'vite';
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
-  // The artifact build is served from a sub-path, so its file links must be relative.
-  base: mode === 'artifact' ? './' : '/',
+  // The artifact and GitHub Pages builds are served from a sub-path, so file links must be relative.
+  base: mode === 'artifact' || mode === 'pages' ? './' : '/',
   build: {
-    outDir: mode === 'artifact' ? 'dist-artifact' : 'dist',
+    // The Pages build goes to play/ at the repo root, which GitHub Pages serves.
+    outDir: mode === 'artifact' ? 'dist-artifact' : mode === 'pages' ? '../play' : 'dist',
+    emptyOutDir: true,
   },
   server: {
     port: 5173,

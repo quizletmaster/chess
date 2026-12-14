@@ -1,6 +1,7 @@
-import { IS_ARTIFACT } from '../config';
+import { IS_ARTIFACT, IS_PAGES } from '../config';
 import type { Result, Termination } from '../../../shared/status.js';
 import { artifactApi } from './artifactApi';
+import { localApi } from './localApi';
 
 export type PublicUser = {
   id: string;
@@ -87,5 +88,8 @@ const httpApi = {
 
 export type Api = typeof httpApi;
 
-/** The artifact build has no server, so it uses the artifact's own database instead. */
-export const api: Api = IS_ARTIFACT ? artifactApi : httpApi;
+/**
+ * The artifact build has no server, so it uses the artifact's own database instead;
+ * the GitHub Pages build keeps everything in the browser.
+ */
+export const api: Api = IS_ARTIFACT ? artifactApi : IS_PAGES ? localApi : httpApi;

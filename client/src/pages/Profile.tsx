@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { IS_ARTIFACT } from '../config';
+import { IS_ARTIFACT, IS_PAGES } from '../config';
 import { api, type GameSummary, type PublicUser, type Stats } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { formatDate, formatTimeControl, moveCount, outcomeFor, sideName, useTitle } from '../lib/format';
@@ -70,7 +70,11 @@ export function Profile() {
         <div className="profile-name">
           {isMe && !IS_ARTIFACT ? <UsernameEditor current={user.username} /> : <h1>{user.username}</h1>}
           <div className="muted small">
-            {user.createdAt ? `Joined ${formatDate(user.createdAt)}` : 'Signed in with Claude'}
+            {IS_PAGES
+              ? 'Your games are saved in this browser'
+              : user.createdAt
+                ? `Joined ${formatDate(user.createdAt)}`
+                : 'Signed in with Claude'}
           </div>
         </div>
         {isMe && (

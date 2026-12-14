@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { Challenge, ColorChoice, LobbyState } from '../../../shared/lobby.js';
 import { ONLINE_TIME_CONTROLS } from '../../../shared/online.js';
-import { IS_ARTIFACT } from '../config';
+import { HAS_ONLINE, IS_ARTIFACT } from '../config';
 import { useAuth } from '../lib/auth';
 import { formatTimeControl, useTitle } from '../lib/format';
 import { describeChallenge, useOnline } from '../online/OnlineProvider';
@@ -52,6 +52,22 @@ export function PlayOnline({ friendMode = false }: { friendMode?: boolean }) {
       setError((err as Error).message);
     }
   };
+
+  if (!HAS_ONLINE) {
+    return (
+      <div className="page narrow">
+        <div className="panel">
+          <h1 className="panel-title large">Online play needs the server</h1>
+          <p className="muted" style={{ marginBottom: '1rem' }}>
+            This version runs entirely in your browser, so there's nobody to pair you with. Everything else works here.
+          </p>
+          <Link to="/play/computer" className="button button-primary">
+            Play the computer
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   // Not able to play online yet.
   if (!IS_ARTIFACT && !loading && !user) {

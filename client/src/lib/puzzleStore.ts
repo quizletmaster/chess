@@ -2,29 +2,9 @@
  * Puzzle rating and history: on the server (or in the artifact's database) when
  * signed in, otherwise in this browser so guests still get a rating.
  */
-import { DEFAULT_GLICKO } from '../../../shared/glicko2.js';
 import { checkSolution, puzzleById, ratePuzzle } from '../../../shared/puzzles.js';
 import { api, type PuzzleAttemptResult, type PuzzleProfile } from './api';
-
-const KEY = 'knightly.puzzles';
-
-function readLocal(): PuzzleProfile {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as PuzzleProfile;
-  } catch {
-    // storage unavailable
-  }
-  return { ...DEFAULT_GLICKO, solved: [], attempted: [] };
-}
-
-function writeLocal(profile: PuzzleProfile) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(profile));
-  } catch {
-    // ignore
-  }
-}
+import { localPuzzleProfile as readLocal, setLocalPuzzleProfile as writeLocal } from './localStore';
 
 export async function loadPuzzleProfile(signedIn: boolean): Promise<PuzzleProfile> {
   if (!signedIn) return readLocal();

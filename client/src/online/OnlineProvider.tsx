@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import type { Challenge } from '../../../shared/lobby.js';
-import { IS_ARTIFACT } from '../config';
+import { HAS_ONLINE, IS_ARTIFACT } from '../config';
 import { useAuth } from '../lib/auth';
 import { playRingtone } from '../lib/sound';
 import { ArtifactTransport } from './artifact';
@@ -21,7 +21,7 @@ export function OnlineProvider({ children }: { children: ReactNode }) {
       setTransport(new ArtifactTransport());
       return;
     }
-    if (loading || !userId) {
+    if (!HAS_ONLINE || loading || !userId) {
       setTransport(null);
       return;
     }

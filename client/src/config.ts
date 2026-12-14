@@ -14,10 +14,20 @@ export const BOARD_COLORS = {
  */
 export const IS_ARTIFACT = import.meta.env.MODE === 'artifact';
 
+/**
+ * True for the GitHub Pages build (`npm run build:pages`): a static site with no
+ * server, so games and puzzle progress are kept in the browser and there is no
+ * online play.
+ */
+export const IS_PAGES = import.meta.env.MODE === 'pages';
+
+/** Whether online play is possible in this build. */
+export const HAS_ONLINE = !IS_PAGES;
+
 /** Where the Stockfish worker files are served from. */
-export const ENGINE_BASE = IS_ARTIFACT ? 'stockfish/' : '/stockfish/';
+export const ENGINE_BASE = IS_ARTIFACT || IS_PAGES ? 'stockfish/' : '/stockfish/';
 
 /** Link to a player's profile page. */
 export function profilePath(username: string) {
-  return IS_ARTIFACT ? '/u/me' : `/u/${encodeURIComponent(username)}`;
+  return IS_ARTIFACT || IS_PAGES ? '/u/me' : `/u/${encodeURIComponent(username)}`;
 }
